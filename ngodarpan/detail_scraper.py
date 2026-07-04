@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import itertools
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
@@ -11,7 +12,10 @@ from pathlib import Path
 
 from .client import NgoDarpanClient, is_rate_limited, parse_ngo_detail, rate_limit_wait_seconds
 from .state import load_checkpoint, load_failures, save_checkpoint, save_failures
-from .tor import TorConfig, rotate_tor_circuit, should_rotate_ip
+from .tor import TorConfig, TorPool, rotate_tor_circuit, should_rotate_ip
+
+_worker_serial = itertools.count()
+_worker_tor = threading.local()
 
 DETAIL_FIELDS = [
     "darpanId",
@@ -237,8 +241,18 @@ class _DetailFetcher:
             raise
 
 
-def _fetch_detail(darpan_id: str, delay_seconds: float, tor: TorConfig) -> dict:
-    return _DetailFetcher.for_thread(delay_seconds, tor).fetch(darpan_id)
+def _init_worker_tor(tor_pool: TorPool) -> None:
+    worker_id = next(_worker_serial)
+    _worker_tor.config = tor_pool.for_worker(worker_id)
+
+
+def _worker_tor_config(fallback: TorConfig) -> TorConfig:
+    return getattr(_worker_tor, "config", fallback)
+
+
+def _fetch_detail(darpan_id: str, delay_seconds: float, tor: TorConfig | None = None) -> dict:
+    tor_cfg = tor if tor is not None else _worker_tor_config(TorConfig())
+    return _DetailFetcher.for_thread(delay_seconds, tor_cfg).fetch(darpan_id)
 
 
 def _run_workers(
@@ -255,9 +269,10 @@ def _run_workers(
     initial_failed: int,
     delay_seconds: float,
     workers: int,
-    tor: TorConfig | None = None,
+    tor_pool: TorPool | None = None,
 ) -> None:
-    tor = tor or TorConfig()
+    tor_pool = tor_pool or TorPool.disabled()
+    default_tor = tor_pool.for_worker(0)
     write_header = not output_csv.exists() or output_csv.stat().st_size == 0
     write_lock = threading.Lock()
     checkpoint_data = load_checkpoint(checkpoint_path, kind="details")
@@ -313,7 +328,7 @@ def _run_workers(
         with write_lock:
             if is_rate_limited(exc) or should_rotate_ip(exc):
                 hint = "will retry on --retry-failed"
-                if tor.enabled:
+                if default_tor.enabled:
                     hint = "Tor may rotate IP on retry"
                 print(f"{progress_prefix()} RATE-LIMIT {darpan_id} ({hint})")
             _log_failed_unlocked(failed_path, failed_ids_path, job, darpan_id, str(exc))
@@ -332,16 +347,20 @@ def _run_workers(
         if workers <= 1:
             for row_index, darpan_id in pending:
                 try:
-                    detail = _fetch_detail(darpan_id, delay_seconds, tor)
+                    detail = _fetch_detail(darpan_id, delay_seconds, default_tor)
                 except Exception as exc:
                     on_failure(darpan_id, exc)
                     continue
                 write_detail(row_index, detail, writer, handle)
         else:
-            worker_delay = min(delay_seconds, 0.2) if workers > 1 else delay_seconds
+            worker_delay = delay_seconds if tor_pool.enabled else min(delay_seconds, 0.2)
             queue = list(pending)
 
-            with ThreadPoolExecutor(max_workers=workers) as pool:
+            with ThreadPoolExecutor(
+                max_workers=workers,
+                initializer=_init_worker_tor,
+                initargs=(tor_pool,),
+            ) as pool:
                 futures: dict[Future, tuple[int | None, str]] = {}
 
                 def submit_next() -> None:
@@ -349,7 +368,7 @@ def _run_workers(
                         return
                     row_index, darpan_id = queue[state["assigned"]]
                     state["assigned"] += 1
-                    futures[pool.submit(_fetch_detail, darpan_id, worker_delay, tor)] = (row_index, darpan_id)
+                    futures[pool.submit(_fetch_detail, darpan_id, worker_delay)] = (row_index, darpan_id)
 
                 for _ in range(min(workers, len(queue))):
                     submit_next()
@@ -386,6 +405,18 @@ def _run_workers(
         print(f"  Failed IDs: {failed_ids_path}")
 
 
+def _print_tor_pool(tor_pool: TorPool, workers: int) -> None:
+    if not tor_pool.enabled:
+        print("Tor         : disabled (--no-tor)")
+        return
+    endpoints = len(tor_pool.configs)
+    print(f"Tor pool    : {tor_pool.describe()}")
+    if endpoints > 1:
+        print(f"Tor workers : {workers} threads across {endpoints} instance(s)")
+    elif workers > 1:
+        print(f"Tor workers : {workers} parallel threads (shared exit IP)")
+
+
 def scrape_details(
     source_csv: str | Path,
     output_csv: str | Path,
@@ -398,9 +429,9 @@ def scrape_details(
     failed_path: str | Path | None = None,
     failed_ids_path: str | Path | None = None,
     job_name: str | None = None,
-    tor: TorConfig | None = None,
+    tor_pool: TorPool | None = None,
 ) -> None:
-    tor = tor or TorConfig()
+    tor_pool = tor_pool or TorPool.disabled()
     source_csv = Path(source_csv)
     output_csv = Path(output_csv)
     job = job_name or output_csv.stem
@@ -441,10 +472,7 @@ def scrape_details(
     if retry_count:
         print(f"Retry queue : {retry_count} previously failed NGO(s)")
     print(f"Queued      : {len(pending)} NGO(s) this run")
-    if tor.enabled:
-        print(f"Tor proxy   : {tor.proxy_url} (control port {tor.control_port})")
-    else:
-        print("Tor         : disabled (--no-tor)")
+    _print_tor_pool(tor_pool, workers)
     print()
 
     _run_workers(
@@ -460,7 +488,7 @@ def scrape_details(
         initial_failed=initial_failed,
         delay_seconds=delay_seconds,
         workers=workers,
-        tor=tor,
+        tor_pool=tor_pool,
     )
 
 
@@ -474,10 +502,10 @@ def retry_failed_details(
     source_csv: str | None = None,
     delay_seconds: float = 0.5,
     workers: int = 5,
-    tor: TorConfig | None = None,
+    tor_pool: TorPool | None = None,
 ) -> None:
     """Re-fetch NGOs listed in failed-ids.txt and append successes to CSV."""
-    tor = tor or TorConfig()
+    tor_pool = tor_pool or TorPool.disabled()
     output_csv = Path(output_csv)
     job = job_name or output_csv.stem
     failed_ids_path = Path(failed_ids_path or output_csv.with_suffix(".failed-ids.txt"))
@@ -505,8 +533,7 @@ def retry_failed_details(
         return
 
     print(f"Retrying {len(pending)} failed NGO(s)...")
-    if tor.enabled:
-        print(f"Tor proxy   : {tor.proxy_url} (control port {tor.control_port})")
+    _print_tor_pool(tor_pool, workers)
     print()
 
     _run_workers(
@@ -522,7 +549,7 @@ def retry_failed_details(
         initial_failed=initial_failed,
         delay_seconds=delay_seconds,
         workers=workers,
-        tor=tor,
+        tor_pool=tor_pool,
     )
 
     still_failed = _load_failed_id_list(failed_ids_path)

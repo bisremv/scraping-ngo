@@ -1,0 +1,513 @@
+{
+  "job": "ngos_details",
+  "kind": "details",
+  "updated_at": "2026-07-04T07:51:14.758827+00:00",
+  "count": 101,
+  "failures": [
+    {
+      "darpanId": "UP/2024/0458533",
+      "error": "detail for UP/2024/0458533 failed after 3 tries",
+      "at": "2026-07-03T20:17:40.990443+00:00"
+    },
+    {
+      "darpanId": "UP/2025/0918539",
+      "error": "detail for UP/2025/0918539 failed after 3 tries",
+      "at": "2026-07-03T20:17:41.078407+00:00"
+    },
+    {
+      "darpanId": "PB/2024/0442455",
+      "error": "detail for PB/2024/0442455 failed after 3 tries",
+      "at": "2026-07-03T20:17:41.123547+00:00"
+    },
+    {
+      "darpanId": "UP/2018/0219400",
+      "error": "detail for UP/2018/0219400 failed after 3 tries",
+      "at": "2026-07-03T20:17:41.137392+00:00"
+    },
+    {
+      "darpanId": "UP/2025/0918539",
+      "error": "detail for UP/2025/0918539 failed after 3 tries",
+      "at": "2026-07-03T20:20:32.287448+00:00"
+    },
+    {
+      "darpanId": "UP/2018/0219400",
+      "error": "detail for UP/2018/0219400 failed after 3 tries",
+      "at": "2026-07-03T20:20:32.291650+00:00"
+    },
+    {
+      "darpanId": "UP/2024/0458533",
+      "error": "detail for UP/2024/0458533 failed after 3 tries",
+      "at": "2026-07-03T20:20:32.299787+00:00"
+    },
+    {
+      "darpanId": "PB/2024/0442455",
+      "error": "detail for PB/2024/0442455 failed after 3 tries",
+      "at": "2026-07-03T20:20:32.424088+00:00"
+    },
+    {
+      "darpanId": "PB/2024/0442455",
+      "error": "detail for PB/2024/0442455 failed after 3 tries",
+      "at": "2026-07-03T20:23:47.470101+00:00"
+    },
+    {
+      "darpanId": "UP/2025/0918539",
+      "error": "detail for UP/2025/0918539 failed after 3 tries",
+      "at": "2026-07-03T20:23:50.796886+00:00"
+    },
+    {
+      "darpanId": "UP/2018/0219400",
+      "error": "detail for UP/2018/0219400 failed after 3 tries",
+      "at": "2026-07-03T20:23:51.513084+00:00"
+    },
+    {
+      "darpanId": "MH/2024/0475397",
+      "error": "detail for MH/2024/0475397 failed after 3 tries",
+      "at": "2026-07-03T21:00:07.908371+00:00"
+    },
+    {
+      "darpanId": "KA/2026/0951599",
+      "error": "detail for KA/2026/0951599 failed after 3 tries",
+      "at": "2026-07-03T21:00:08.344588+00:00"
+    },
+    {
+      "darpanId": "KL/2018/0212679",
+      "error": "detail for KL/2018/0212679 failed after 3 tries",
+      "at": "2026-07-03T21:00:08.937742+00:00"
+    },
+    {
+      "darpanId": "PB/2025/0933641",
+      "error": "detail for PB/2025/0933641 failed after 3 tries",
+      "at": "2026-07-03T21:00:09.236572+00:00"
+    },
+    {
+      "darpanId": "KL/2018/0209899",
+      "error": "detail for KL/2018/0209899 failed after 3 tries",
+      "at": "2026-07-03T21:00:15.404988+00:00"
+    },
+    {
+      "darpanId": "CG/2025/0514454",
+      "error": "detail for CG/2025/0514454 failed after 3 tries",
+      "at": "2026-07-03T21:00:15.938060+00:00"
+    },
+    {
+      "darpanId": "MH/2017/0177892",
+      "error": "detail for MH/2017/0177892 failed after 3 tries",
+      "at": "2026-07-03T21:00:16.706973+00:00"
+    },
+    {
+      "darpanId": "UP/2025/0866149",
+      "error": "detail for UP/2025/0866149 failed after 3 tries",
+      "at": "2026-07-03T21:00:16.917134+00:00"
+    },
+    {
+      "darpanId": "KA/2024/0410493",
+      "error": "detail for KA/2024/0410493 failed after 3 tries",
+      "at": "2026-07-03T21:00:23.683098+00:00"
+    },
+    {
+      "darpanId": "BR/2025/0812795",
+      "error": "detail for BR/2025/0812795 failed after 3 tries",
+      "at": "2026-07-03T21:00:23.855416+00:00"
+    },
+    {
+      "darpanId": "TS/2024/0464037",
+      "error": "detail for TS/2024/0464037 failed after 3 tries",
+      "at": "2026-07-03T21:00:23.986540+00:00"
+    },
+    {
+      "darpanId": "KA/2026/0951599",
+      "error": "detail for KA/2026/0951599 failed after 3 tries",
+      "at": "2026-07-03T21:00:47.265704+00:00"
+    },
+    {
+      "darpanId": "KL/2018/0212679",
+      "error": "detail for KL/2018/0212679 failed after 3 tries",
+      "at": "2026-07-03T21:00:47.524011+00:00"
+    },
+    {
+      "darpanId": "MH/2024/0475397",
+      "error": "detail for MH/2024/0475397 failed after 3 tries",
+      "at": "2026-07-03T21:00:48.610484+00:00"
+    },
+    {
+      "darpanId": "PB/2025/0933641",
+      "error": "detail for PB/2025/0933641 failed after 3 tries",
+      "at": "2026-07-03T21:00:48.665318+00:00"
+    },
+    {
+      "darpanId": "TN/2018/0183137",
+      "error": "detail for TN/2018/0183137 failed after 3 tries",
+      "at": "2026-07-04T05:24:14.782006+00:00"
+    },
+    {
+      "darpanId": "KA/2025/0770003",
+      "error": "detail for KA/2025/0770003 failed after 3 tries",
+      "at": "2026-07-04T05:24:14.895088+00:00"
+    },
+    {
+      "darpanId": "DL/2025/0764675",
+      "error": "detail for DL/2025/0764675 failed after 3 tries",
+      "at": "2026-07-04T05:24:15.124786+00:00"
+    },
+    {
+      "darpanId": "RJ/2025/0772911",
+      "error": "detail for RJ/2025/0772911 failed after 3 tries",
+      "at": "2026-07-04T05:24:16.130421+00:00"
+    },
+    {
+      "darpanId": "RJ/2025/0841671",
+      "error": "detail for RJ/2025/0841671 failed after 3 tries",
+      "at": "2026-07-04T05:24:21.942430+00:00"
+    },
+    {
+      "darpanId": "UK/2026/1077301",
+      "error": "detail for UK/2026/1077301 failed after 3 tries",
+      "at": "2026-07-04T05:24:22.010425+00:00"
+    },
+    {
+      "darpanId": "UP/2023/0335131",
+      "error": "detail for UP/2023/0335131 failed after 3 tries",
+      "at": "2026-07-04T05:24:22.226246+00:00"
+    },
+    {
+      "darpanId": "MH/2025/0558712",
+      "error": "detail for MH/2025/0558712 failed after 3 tries",
+      "at": "2026-07-04T05:24:23.212433+00:00"
+    },
+    {
+      "darpanId": "CG/2023/0341406",
+      "error": "detail for CG/2023/0341406 failed after 3 tries",
+      "at": "2026-07-04T05:24:29.637897+00:00"
+    },
+    {
+      "darpanId": "UP/2017/0115954",
+      "error": "detail for UP/2017/0115954 failed after 3 tries",
+      "at": "2026-07-04T05:24:30.039376+00:00"
+    },
+    {
+      "darpanId": "UP/2025/0631567",
+      "error": "detail for UP/2025/0631567 failed after 3 tries",
+      "at": "2026-07-04T05:24:30.372625+00:00"
+    },
+    {
+      "darpanId": "KA/2025/0751733",
+      "error": "detail for KA/2025/0751733 failed after 3 tries",
+      "at": "2026-07-04T05:24:30.724372+00:00"
+    },
+    {
+      "darpanId": "DL/2025/0764675",
+      "error": "detail for DL/2025/0764675 failed after 3 tries",
+      "at": "2026-07-04T06:16:15.492158+00:00"
+    },
+    {
+      "darpanId": "RJ/2025/0772911",
+      "error": "detail for RJ/2025/0772911 failed after 3 tries",
+      "at": "2026-07-04T06:16:15.548449+00:00"
+    },
+    {
+      "darpanId": "KA/2025/0770003",
+      "error": "detail for KA/2025/0770003 failed after 3 tries",
+      "at": "2026-07-04T06:16:15.650779+00:00"
+    },
+    {
+      "darpanId": "TN/2018/0183137",
+      "error": "detail for TN/2018/0183137 failed after 3 tries",
+      "at": "2026-07-04T06:16:16.582374+00:00"
+    },
+    {
+      "darpanId": "UP/2021/0288640",
+      "error": "detail for UP/2021/0288640 failed after 3 tries",
+      "at": "2026-07-04T06:38:35.370660+00:00"
+    },
+    {
+      "darpanId": "MP/2022/0313271",
+      "error": "detail for MP/2022/0313271 failed after 3 tries",
+      "at": "2026-07-04T06:38:35.599565+00:00"
+    },
+    {
+      "darpanId": "MH/2024/0429601",
+      "error": "detail for MH/2024/0429601 failed after 3 tries",
+      "at": "2026-07-04T06:38:35.918226+00:00"
+    },
+    {
+      "darpanId": "MH/2024/0440851",
+      "error": "detail for MH/2024/0440851 failed after 3 tries",
+      "at": "2026-07-04T06:38:36.758175+00:00"
+    },
+    {
+      "darpanId": "DL/2021/0287007",
+      "error": "detail for DL/2021/0287007 failed after 3 tries",
+      "at": "2026-07-04T06:38:43.091198+00:00"
+    },
+    {
+      "darpanId": "UP/2026/1059707",
+      "error": "detail for UP/2026/1059707 failed after 3 tries",
+      "at": "2026-07-04T06:38:43.255151+00:00"
+    },
+    {
+      "darpanId": "UP/2026/1058955",
+      "error": "detail for UP/2026/1058955 failed after 3 tries",
+      "at": "2026-07-04T06:38:43.552420+00:00"
+    },
+    {
+      "darpanId": "MH/2026/0949389",
+      "error": "detail for MH/2026/0949389 failed after 3 tries",
+      "at": "2026-07-04T06:38:44.487308+00:00"
+    },
+    {
+      "darpanId": "UP/2024/0445176",
+      "error": "detail for UP/2024/0445176 failed after 3 tries",
+      "at": "2026-07-04T06:38:50.982347+00:00"
+    },
+    {
+      "darpanId": "MP/2025/0693969",
+      "error": "detail for MP/2025/0693969 failed after 3 tries",
+      "at": "2026-07-04T06:38:51.000807+00:00"
+    },
+    {
+      "darpanId": "UP/2024/0420843",
+      "error": "detail for UP/2024/0420843 failed after 3 tries",
+      "at": "2026-07-04T06:38:51.237657+00:00"
+    },
+    {
+      "darpanId": "MP/2025/0493181",
+      "error": "detail for MP/2025/0493181 failed after 3 tries",
+      "at": "2026-07-04T06:38:52.216634+00:00"
+    },
+    {
+      "darpanId": "MP/2025/0738439",
+      "error": "detail for MP/2025/0738439 failed after 3 tries",
+      "at": "2026-07-04T06:38:58.702999+00:00"
+    },
+    {
+      "darpanId": "MH/2026/1116013",
+      "error": "detail for MH/2026/1116013 failed after 3 tries",
+      "at": "2026-07-04T06:38:59.044752+00:00"
+    },
+    {
+      "darpanId": "UP/2026/0996601",
+      "error": "detail for UP/2026/0996601 failed after 3 tries",
+      "at": "2026-07-04T06:38:59.150773+00:00"
+    },
+    {
+      "darpanId": "GJ/2017/0160580",
+      "error": "detail for GJ/2017/0160580 failed after 3 tries",
+      "at": "2026-07-04T06:38:59.810849+00:00"
+    },
+    {
+      "darpanId": "MH/2024/0429601",
+      "error": "detail for MH/2024/0429601 failed after 3 tries",
+      "at": "2026-07-04T06:47:43.870727+00:00"
+    },
+    {
+      "darpanId": "UP/2021/0288640",
+      "error": "detail for UP/2021/0288640 failed after 3 tries",
+      "at": "2026-07-04T06:47:52.627078+00:00"
+    },
+    {
+      "darpanId": "MH/2024/0440851",
+      "error": "detail for MH/2024/0440851 failed after 3 tries",
+      "at": "2026-07-04T06:51:28.830696+00:00"
+    },
+    {
+      "darpanId": "MH/2024/0429601",
+      "error": "detail for MH/2024/0429601 failed after 3 tries",
+      "at": "2026-07-04T06:51:28.857611+00:00"
+    },
+    {
+      "darpanId": "MP/2022/0313271",
+      "error": "detail for MP/2022/0313271 failed after 3 tries",
+      "at": "2026-07-04T06:51:28.934024+00:00"
+    },
+    {
+      "darpanId": "MH/2024/0440851",
+      "error": "detail for MH/2024/0440851 failed after 3 tries",
+      "at": "2026-07-04T06:52:02.149470+00:00"
+    },
+    {
+      "darpanId": "UP/2021/0288640",
+      "error": "detail for UP/2021/0288640 failed after 3 tries",
+      "at": "2026-07-04T06:52:02.402206+00:00"
+    },
+    {
+      "darpanId": "MH/2024/0429601",
+      "error": "detail for MH/2024/0429601 failed after 3 tries",
+      "at": "2026-07-04T06:52:02.407215+00:00"
+    },
+    {
+      "darpanId": "MP/2022/0313271",
+      "error": "detail for MP/2022/0313271 failed after 3 tries",
+      "at": "2026-07-04T06:52:02.416969+00:00"
+    },
+    {
+      "darpanId": "UP/2026/1058955",
+      "error": "detail for UP/2026/1058955 failed after 3 tries",
+      "at": "2026-07-04T06:52:10.079093+00:00"
+    },
+    {
+      "darpanId": "UP/2026/1059707",
+      "error": "detail for UP/2026/1059707 failed after 3 tries",
+      "at": "2026-07-04T06:52:10.111813+00:00"
+    },
+    {
+      "darpanId": "MH/2026/0949389",
+      "error": "detail for MH/2026/0949389 failed after 3 tries",
+      "at": "2026-07-04T06:52:10.147956+00:00"
+    },
+    {
+      "darpanId": "DL/2021/0287007",
+      "error": "detail for DL/2021/0287007 failed after 3 tries",
+      "at": "2026-07-04T06:52:10.161901+00:00"
+    },
+    {
+      "darpanId": "UP/2024/0420843",
+      "error": "detail for UP/2024/0420843 failed after 3 tries",
+      "at": "2026-07-04T06:52:17.787706+00:00"
+    },
+    {
+      "darpanId": "MP/2025/0493181",
+      "error": "detail for MP/2025/0493181 failed after 3 tries",
+      "at": "2026-07-04T06:52:17.804535+00:00"
+    },
+    {
+      "darpanId": "UP/2024/0445176",
+      "error": "detail for UP/2024/0445176 failed after 3 tries",
+      "at": "2026-07-04T06:52:17.812395+00:00"
+    },
+    {
+      "darpanId": "MP/2025/0693969",
+      "error": "detail for MP/2025/0693969 failed after 3 tries",
+      "at": "2026-07-04T06:52:17.860373+00:00"
+    },
+    {
+      "darpanId": "MP/2025/0738439",
+      "error": "detail for MP/2025/0738439 failed after 3 tries",
+      "at": "2026-07-04T06:52:25.483225+00:00"
+    },
+    {
+      "darpanId": "MH/2026/1116013",
+      "error": "detail for MH/2026/1116013 failed after 3 tries",
+      "at": "2026-07-04T06:52:25.505005+00:00"
+    },
+    {
+      "darpanId": "UP/2026/0996601",
+      "error": "detail for UP/2026/0996601 failed after 3 tries",
+      "at": "2026-07-04T06:52:25.529656+00:00"
+    },
+    {
+      "darpanId": "GJ/2017/0160580",
+      "error": "detail for GJ/2017/0160580 failed after 3 tries",
+      "at": "2026-07-04T06:52:25.821321+00:00"
+    },
+    {
+      "darpanId": "MP/2023/0368274",
+      "error": "detail for MP/2023/0368274 failed after 3 tries",
+      "at": "2026-07-04T06:52:34.150198+00:00"
+    },
+    {
+      "darpanId": "UP/2025/0864749",
+      "error": "detail for UP/2025/0864749 failed after 3 tries",
+      "at": "2026-07-04T06:52:34.153055+00:00"
+    },
+    {
+      "darpanId": "UP/2025/0781647",
+      "error": "detail for UP/2025/0781647 failed after 3 tries",
+      "at": "2026-07-04T06:52:34.189207+00:00"
+    },
+    {
+      "darpanId": "UP/2022/0316175",
+      "error": "detail for UP/2022/0316175 failed after 3 tries",
+      "at": "2026-07-04T06:52:34.220387+00:00"
+    },
+    {
+      "darpanId": "UP/2021/0273113",
+      "error": "detail for UP/2021/0273113 failed after 3 tries",
+      "at": "2026-07-04T06:52:42.010844+00:00"
+    },
+    {
+      "darpanId": "MH/2020/0253450",
+      "error": "detail for MH/2020/0253450 failed after 3 tries",
+      "at": "2026-07-04T06:52:42.014058+00:00"
+    },
+    {
+      "darpanId": "UP/2021/0295878",
+      "error": "detail for UP/2021/0295878 failed after 3 tries",
+      "at": "2026-07-04T06:52:42.038389+00:00"
+    },
+    {
+      "darpanId": "MH/2025/0886087",
+      "error": "detail for MH/2025/0886087 failed after 3 tries",
+      "at": "2026-07-04T06:52:42.041078+00:00"
+    },
+    {
+      "darpanId": "RJ/2025/0535865",
+      "error": "detail for RJ/2025/0535865 failed after 3 tries",
+      "at": "2026-07-04T06:52:52.970601+00:00"
+    },
+    {
+      "darpanId": "RJ/2025/0561379",
+      "error": "detail for RJ/2025/0561379 failed after 3 tries",
+      "at": "2026-07-04T06:52:53.197891+00:00"
+    },
+    {
+      "darpanId": "UP/2025/0733527",
+      "error": "detail for UP/2025/0733527 failed after 3 tries",
+      "at": "2026-07-04T06:52:53.677096+00:00"
+    },
+    {
+      "darpanId": "UP/2018/0183837",
+      "error": "detail for UP/2018/0183837 failed after 3 tries",
+      "at": "2026-07-04T06:52:53.680723+00:00"
+    },
+    {
+      "darpanId": "DL/2025/0495742",
+      "error": "detail for DL/2025/0495742 failed after 3 tries",
+      "at": "2026-07-04T06:53:00.488121+00:00"
+    },
+    {
+      "darpanId": "RJ/2024/0421197",
+      "error": "detail for RJ/2024/0421197 failed after 3 tries",
+      "at": "2026-07-04T06:53:00.915379+00:00"
+    },
+    {
+      "darpanId": "UP/2024/0486157",
+      "error": "detail for UP/2024/0486157 failed after 3 tries",
+      "at": "2026-07-04T06:53:01.255289+00:00"
+    },
+    {
+      "darpanId": "UP/2025/0740949",
+      "error": "detail for UP/2025/0740949 failed after 3 tries",
+      "at": "2026-07-04T06:53:02.092644+00:00"
+    },
+    {
+      "darpanId": "UP/2026/1019691",
+      "error": "detail for UP/2026/1019691 failed after 3 tries",
+      "at": "2026-07-04T06:53:08.257623+00:00"
+    },
+    {
+      "darpanId": "MP/2024/0456032",
+      "error": "detail for MP/2024/0456032 failed after 3 tries",
+      "at": "2026-07-04T06:53:08.668990+00:00"
+    },
+    {
+      "darpanId": "UP/2020/0262901",
+      "error": "detail for UP/2020/0262901 failed after 3 tries",
+      "at": "2026-07-04T06:53:08.841772+00:00"
+    },
+    {
+      "darpanId": "MP/2025/0748697",
+      "error": "detail for MP/2025/0748697 failed after 3 tries",
+      "at": "2026-07-04T06:53:09.903466+00:00"
+    },
+    {
+      "darpanId": "KA/2022/0312590",
+      "error": "sys-id failed after rate-limit retries",
+      "at": "2026-07-04T07:24:58.869456+00:00"
+    },
+    {
+      "darpanId": "MH/2017/0178053",
+      "error": "sys-id failed after rate-limit retries",
+      "at": "2026-07-04T07:51:14.756569+00:00"
+    }
+  ]
+}

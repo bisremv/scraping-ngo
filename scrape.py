@@ -7,7 +7,7 @@ import argparse
 
 from ngodarpan.paths import DEFAULT_DATA_DIR, print_job_paths, resolve_summary_paths
 from ngodarpan.scraper import retry_failed, scrape
-from ngodarpan.tor import add_tor_cli_arguments, tor_config_from_cli, validate_tor_config
+from ngodarpan.tor import add_tor_cli_arguments, tor_pool_from_cli, validate_tor_pool
 
 
 def main() -> None:
@@ -47,14 +47,17 @@ def main() -> None:
     add_tor_cli_arguments(parser)
     args = parser.parse_args()
 
-    tor = tor_config_from_cli(
+    tor_pool = tor_pool_from_cli(
         no_tor=args.no_tor,
         socks=args.tor_socks,
         control_port=args.tor_control,
         rotate_wait=args.tor_rotate_wait,
+        workers=args.workers,
+        auto_discover=args.tor_auto_discover,
     )
 
-    validate_tor_config(tor)
+    validate_tor_pool(tor_pool)
+    tor = tor_pool.for_worker(0)
 
     paths = resolve_summary_paths(args.data_dir, args.output)
     paths.ensure_dirs()

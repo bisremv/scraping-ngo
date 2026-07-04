@@ -7,11 +7,11 @@ import argparse
 
 from ngodarpan.detail_scraper import retry_failed_details, scrape_details
 from ngodarpan.paths import DEFAULT_DATA_DIR, print_job_paths, resolve_detail_paths
-from ngodarpan.tor import add_tor_cli_arguments, tor_config_from_cli, validate_tor_config
+from ngodarpan.tor import add_tor_cli_arguments, tor_pool_from_cli, validate_tor_pool
 
 INPUT_CSV = "ngos_retry.csv"
 OUTPUT_CSV = "ngos_details.csv"
-WORKERS = 6
+WORKERS = 4
 DELAY_SECONDS = 0.0
 
 
@@ -64,14 +64,16 @@ def main() -> None:
     add_tor_cli_arguments(parser)
     args = parser.parse_args()
 
-    tor = tor_config_from_cli(
+    tor_pool = tor_pool_from_cli(
         no_tor=args.no_tor,
         socks=args.tor_socks,
         control_port=args.tor_control,
         rotate_wait=args.tor_rotate_wait,
+        workers=args.workers,
+        auto_discover=args.tor_auto_discover,
     )
 
-    validate_tor_config(tor)
+    validate_tor_pool(tor_pool)
 
     paths = resolve_detail_paths(args.data_dir, args.output)
     paths.ensure_dirs()
@@ -89,7 +91,7 @@ def main() -> None:
             source_csv=args.input,
             delay_seconds=args.delay,
             workers=args.workers,
-            tor=tor,
+            tor_pool=tor_pool,
         )
         return
 
@@ -104,7 +106,7 @@ def main() -> None:
         failed_path=paths.failed_path,
         failed_ids_path=failed_ids_path,
         job_name=paths.job_name,
-        tor=tor,
+        tor_pool=tor_pool,
     )
 
 

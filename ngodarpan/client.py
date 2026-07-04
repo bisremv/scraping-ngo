@@ -5,7 +5,6 @@ from __future__ import annotations
 import http.client
 import json
 import ssl
-import threading
 import time
 import urllib.error
 import urllib.parse
@@ -20,13 +19,13 @@ BASE_URL = "https://ngodarpan.gov.in/apis/"
 SSL_CONTEXT = ssl.create_default_context()
 MAX_RATE_LIMIT_WAITS = 2
 MAX_TOR_ROTATIONS = 8
-_tor_http_lock = threading.Lock()
+TOR_REQUEST_TIMEOUT = 35
 
 
 class _TorHTTPSConnection(http.client.HTTPSConnection):
     """HTTPS via Tor with remote DNS (like curl --socks5-hostname)."""
 
-    def __init__(self, host: str, tor: TorConfig, port: int = 443, timeout: float = 60) -> None:
+    def __init__(self, host: str, tor: TorConfig, port: int = 443, timeout: float = TOR_REQUEST_TIMEOUT) -> None:
         super().__init__(host, port=port, timeout=timeout, context=SSL_CONTEXT)
         self._tor = tor
 
@@ -155,26 +154,25 @@ class NgoDarpanClient:
         if parsed.query:
             request_path = f"{request_path}?{parsed.query}"
 
-        with _tor_http_lock:
-            conn = _TorHTTPSConnection(host, self.tor, port=port, timeout=60)
-            try:
-                conn.request("GET", request_path, headers=headers)
-                response = conn.getresponse()
-                body = response.read().decode("utf-8", errors="replace")
-                if response.status == 429:
-                    retry_after: float | None = None
-                    raw_retry = response.getheader("Retry-After")
-                    if raw_retry:
-                        try:
-                            retry_after = float(raw_retry)
-                        except ValueError:
-                            retry_after = None
-                    raise RateLimitError(f"HTTP 429 for {path}: {body}", retry_after=retry_after)
-                if response.status >= 400:
-                    raise RuntimeError(f"HTTP {response.status} for {path}: {body}")
-                return json.loads(body)
-            finally:
-                conn.close()
+        conn = _TorHTTPSConnection(host, self.tor, port=port, timeout=TOR_REQUEST_TIMEOUT)
+        try:
+            conn.request("GET", request_path, headers=headers)
+            response = conn.getresponse()
+            body = response.read().decode("utf-8", errors="replace")
+            if response.status == 429:
+                retry_after: float | None = None
+                raw_retry = response.getheader("Retry-After")
+                if raw_retry:
+                    try:
+                        retry_after = float(raw_retry)
+                    except ValueError:
+                        retry_after = None
+                raise RateLimitError(f"HTTP 429 for {path}: {body}", retry_after=retry_after)
+            if response.status >= 400:
+                raise RuntimeError(f"HTTP {response.status} for {path}: {body}")
+            return json.loads(body)
+        finally:
+            conn.close()
 
     def _maybe_rotate_tor(self, exc: Exception, tor_rotations: int) -> int:
         if tor_rotations >= MAX_TOR_ROTATIONS:

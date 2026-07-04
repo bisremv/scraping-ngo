@@ -1,0 +1,11 @@
+{
+  "job": "ngos_details",
+  "kind": "details",
+  "updated_at": "2026-07-04T08:50:06.487064+00:00",
+  "next_row": 2491,
+  "succeeded": 2489,
+  "failed": 1,
+  "total_written": 2489,
+  "source_csv": "ngos_retry.csv",
+  "total_source_rows": 47100
+}
