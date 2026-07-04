@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -12,10 +14,37 @@ from datetime import datetime
 from typing import Any
 
 from .crypto import decrypt_field, decrypt_param, gen_requid, get_signature
+from .tor import TorConfig
 
 BASE_URL = "https://ngodarpan.gov.in/apis/"
 SSL_CONTEXT = ssl.create_default_context()
 MAX_RATE_LIMIT_WAITS = 2
+MAX_TOR_ROTATIONS = 8
+_tor_http_lock = threading.Lock()
+
+
+class _TorHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS via Tor with remote DNS (like curl --socks5-hostname)."""
+
+    def __init__(self, host: str, tor: TorConfig, port: int = 443, timeout: float = 60) -> None:
+        super().__init__(host, port=port, timeout=timeout, context=SSL_CONTEXT)
+        self._tor = tor
+
+    def connect(self) -> None:
+        import socks
+
+        sock = socks.socksocket()
+        sock.set_proxy(
+            socks.SOCKS5,
+            self._tor.socks_host,
+            self._tor.socks_port,
+            rdns=True,
+        )
+        sock.settimeout(self.timeout)
+        sock.connect((self.host, self.port))
+        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+
+
 DEFAULT_HEADERS = {
     "accept": "application/json, text/plain, */*",
     "accept-language": "en",
@@ -49,8 +78,28 @@ def rate_limit_wait_seconds(attempt: int, exc: BaseException | None = None) -> f
 
 
 class NgoDarpanClient:
-    def __init__(self) -> None:
+    def __init__(self, tor: TorConfig | None = None) -> None:
+        self.tor = tor or TorConfig()
         self.sys_id: str | None = None
+
+    def _ensure_tor(self) -> bool:
+        if self.tor.enabled:
+            return True
+        from .tor import TorConfig as TorConfigClass, is_tor_socks_available, tor_dependencies_available
+
+        if not tor_dependencies_available() or not is_tor_socks_available(
+            self.tor.socks_host, self.tor.socks_port
+        ):
+            return False
+        self.tor = TorConfigClass(
+            enabled=True,
+            socks_host=self.tor.socks_host,
+            socks_port=self.tor.socks_port,
+            control_port=self.tor.control_port,
+            rotate_wait=self.tor.rotate_wait,
+        )
+        print(f"Tor enabled automatically ({self.tor.proxy_url})")
+        return True
 
     def _headers(self, requid: str, signed: bool) -> dict[str, str]:
         headers = {**DEFAULT_HEADERS, "requid": requid}
@@ -65,25 +114,86 @@ class NgoDarpanClient:
     def _get(self, path: str, *, signed: bool) -> dict[str, Any]:
         requid = gen_requid()
         url = f"{BASE_URL}{path}"
-        request = urllib.request.Request(url, headers=self._headers(requid, signed))
+        headers = self._headers(requid, signed)
+        if self.tor.enabled:
+            return self._get_via_tor(url, path, headers)
+        return self._get_via_urllib(url, path, headers)
+
+    def _parse_http_error(self, exc: urllib.error.HTTPError, path: str) -> None:
+        body = exc.read().decode("utf-8", errors="replace")
+        if exc.code == 429:
+            retry_after: float | None = None
+            raw_retry = exc.headers.get("Retry-After")
+            if raw_retry:
+                try:
+                    retry_after = float(raw_retry)
+                except ValueError:
+                    retry_after = None
+            raise RateLimitError(f"HTTP 429 for {path}: {body}", retry_after=retry_after) from exc
+        raise RuntimeError(f"HTTP {exc.code} for {path}: {body}") from exc
+
+    def _get_via_urllib(self, url: str, path: str, headers: dict[str, str]) -> dict[str, Any]:
+        request = urllib.request.Request(url, headers=headers)
         try:
             with urllib.request.urlopen(request, timeout=60, context=SSL_CONTEXT) as response:
                 return json.loads(response.read())
         except urllib.error.HTTPError as exc:
-            body = exc.read().decode("utf-8", errors="replace")
-            if exc.code == 429:
-                retry_after: float | None = None
-                raw_retry = exc.headers.get("Retry-After")
-                if raw_retry:
-                    try:
-                        retry_after = float(raw_retry)
-                    except ValueError:
-                        retry_after = None
-                raise RateLimitError(f"HTTP 429 for {path}: {body}", retry_after=retry_after) from exc
-            raise RuntimeError(f"HTTP {exc.code} for {path}: {body}") from exc
+            self._parse_http_error(exc, path)
+
+    def _get_via_tor(self, url: str, path: str, headers: dict[str, str]) -> dict[str, Any]:
+        try:
+            import socks  # noqa: F401
+        except ImportError as exc:
+            raise RuntimeError(
+                "Tor requires PySocks. Install with: pip install -r requirements.txt"
+            ) from exc
+
+        parsed = urllib.parse.urlparse(url)
+        host = parsed.hostname or ""
+        port = parsed.port or 443
+        request_path = parsed.path or "/"
+        if parsed.query:
+            request_path = f"{request_path}?{parsed.query}"
+
+        with _tor_http_lock:
+            conn = _TorHTTPSConnection(host, self.tor, port=port, timeout=60)
+            try:
+                conn.request("GET", request_path, headers=headers)
+                response = conn.getresponse()
+                body = response.read().decode("utf-8", errors="replace")
+                if response.status == 429:
+                    retry_after: float | None = None
+                    raw_retry = response.getheader("Retry-After")
+                    if raw_retry:
+                        try:
+                            retry_after = float(raw_retry)
+                        except ValueError:
+                            retry_after = None
+                    raise RateLimitError(f"HTTP 429 for {path}: {body}", retry_after=retry_after)
+                if response.status >= 400:
+                    raise RuntimeError(f"HTTP {response.status} for {path}: {body}")
+                return json.loads(body)
+            finally:
+                conn.close()
+
+    def _maybe_rotate_tor(self, exc: Exception, tor_rotations: int) -> int:
+        if tor_rotations >= MAX_TOR_ROTATIONS:
+            return tor_rotations
+        from .tor import rotate_tor_circuit, should_rotate_ip
+
+        if not should_rotate_ip(exc):
+            return tor_rotations
+        self._ensure_tor()
+        if not self.tor.enabled:
+            return tor_rotations
+        if rotate_tor_circuit(self.tor):
+            self.sys_id = None
+            return tor_rotations + 1
+        return tor_rotations
 
     def init_session(self) -> str:
         last_error: Exception | None = None
+        tor_rotations = 0
         for rate_waits in range(MAX_RATE_LIMIT_WAITS):
             try:
                 data = self._get("capis/sys-id", signed=False)
@@ -93,8 +203,13 @@ class NgoDarpanClient:
                 return self.sys_id
             except Exception as exc:  # noqa: BLE001 - retry wrapper
                 last_error = exc
+                rotated = self._maybe_rotate_tor(exc, tor_rotations)
+                if rotated > tor_rotations:
+                    tor_rotations = rotated
+                    continue
                 if is_rate_limited(exc) and rate_waits < MAX_RATE_LIMIT_WAITS - 1:
                     time.sleep(rate_limit_wait_seconds(rate_waits, exc))
+                    self.sys_id = None
                     continue
                 raise
         raise RuntimeError("sys-id failed after rate-limit retries") from last_error
@@ -140,6 +255,7 @@ class NgoDarpanClient:
         retries: int = 3,
     ) -> dict[str, Any]:
         last_error: Exception | None = None
+        tor_rotations = 0
         for attempt in range(retries):
             try:
                 if not self.sys_id:
@@ -154,6 +270,7 @@ class NgoDarpanClient:
                 )
             except Exception as exc:  # noqa: BLE001 - retry wrapper
                 last_error = exc
+                tor_rotations = self._maybe_rotate_tor(exc, tor_rotations)
                 if attempt < retries - 1:
                     time.sleep(2**attempt)
         raise RuntimeError(f"page {page} failed after {retries} tries") from last_error
@@ -165,9 +282,12 @@ class NgoDarpanClient:
             raise RuntimeError(f"ngo-view failed for {darpan_id}: {data}")
         return data
 
-    def fetch_ngo_detail(self, darpan_id: str, *, retries: int = 3) -> dict[str, Any]:
+    def fetch_ngo_detail(self, darpan_id: str, *, retries: int | None = None) -> dict[str, Any]:
+        if retries is None:
+            retries = 6 if self.tor.enabled else 3
         last_error: Exception | None = None
         rate_waits = 0
+        tor_rotations = 0
         for attempt in range(retries):
             while True:
                 try:
@@ -176,11 +296,20 @@ class NgoDarpanClient:
                     return parse_ngo_detail(self.get_ngo_view(darpan_id))
                 except Exception as exc:  # noqa: BLE001 - retry wrapper
                     last_error = exc
+                    rotated = self._maybe_rotate_tor(exc, tor_rotations)
+                    if rotated > tor_rotations:
+                        tor_rotations = rotated
+                        retries = max(retries, 6)
+                        continue
                     if is_rate_limited(exc) and rate_waits < MAX_RATE_LIMIT_WAITS:
                         wait = rate_limit_wait_seconds(rate_waits, exc)
                         rate_waits += 1
                         time.sleep(wait)
                         self.sys_id = None
+                        rotated = self._maybe_rotate_tor(exc, tor_rotations)
+                        if rotated > tor_rotations:
+                            tor_rotations = rotated
+                            continue
                         continue
                     break
             if attempt < retries - 1 and not is_rate_limited(last_error):

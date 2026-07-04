@@ -7,6 +7,7 @@ import argparse
 
 from ngodarpan.paths import DEFAULT_DATA_DIR, print_job_paths, resolve_summary_paths
 from ngodarpan.scraper import retry_failed, scrape
+from ngodarpan.tor import add_tor_cli_arguments, tor_config_from_cli, validate_tor_config
 
 
 def main() -> None:
@@ -43,7 +44,17 @@ def main() -> None:
         default=None,
         help="Override failed pages list path",
     )
+    add_tor_cli_arguments(parser)
     args = parser.parse_args()
+
+    tor = tor_config_from_cli(
+        no_tor=args.no_tor,
+        socks=args.tor_socks,
+        control_port=args.tor_control,
+        rotate_wait=args.tor_rotate_wait,
+    )
+
+    validate_tor_config(tor)
 
     paths = resolve_summary_paths(args.data_dir, args.output)
     paths.ensure_dirs()
@@ -59,6 +70,7 @@ def main() -> None:
             delay_seconds=args.delay,
             failed_path=paths.failed_path,
             job_name=paths.job_name,
+            tor=tor,
         )
         return
 
@@ -72,6 +84,7 @@ def main() -> None:
         checkpoint_path=paths.checkpoint_path,
         failed_path=paths.failed_path,
         job_name=paths.job_name,
+        tor=tor,
     )
 
 

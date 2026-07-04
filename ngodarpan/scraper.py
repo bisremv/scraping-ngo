@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .client import NgoDarpanClient
 from .state import load_checkpoint, load_failures, save_checkpoint, save_failures
+from .tor import TorConfig
 
 NGO_FIELDS = [
     "ngoId",
@@ -78,11 +79,16 @@ def _log_failed_page(
     print(f"page {page} failed (logged): {error}")
 
 
-def _fetch_page(page: int, page_size: int, delay_seconds: float) -> tuple[int, list[dict], bool]:
+def _fetch_page(
+    page: int,
+    page_size: int,
+    delay_seconds: float,
+    tor: TorConfig | None = None,
+) -> tuple[int, list[dict], bool]:
     """Fetch one page. Returns (page, ngos, is_last_page)."""
     if delay_seconds > 0:
         time.sleep(delay_seconds)
-    client = NgoDarpanClient()
+    client = NgoDarpanClient(tor=tor or TorConfig())
     client.init_session()
     data = client.fetch_page(page, size=page_size)
     ngos = data.get("ngos") or []
@@ -100,7 +106,9 @@ def scrape(
     checkpoint_path: str | Path | None = None,
     failed_path: str | Path | None = None,
     job_name: str | None = None,
+    tor: TorConfig | None = None,
 ) -> None:
+    tor = tor or TorConfig()
     output_csv = Path(output_csv)
     job = job_name or output_csv.stem
     checkpoint_path = Path(checkpoint_path or output_csv.with_suffix(".checkpoint.json"))
@@ -151,7 +159,7 @@ def scrape(
                 if current is None:
                     break
                 try:
-                    fetched_page, ngos, is_last = _fetch_page(current, page_size, delay_seconds)
+                    fetched_page, ngos, is_last = _fetch_page(current, page_size, delay_seconds, tor)
                 except Exception as exc:
                     _log_failed_page(failed_path, job, current, str(exc), write_lock)
                     continue
@@ -172,7 +180,7 @@ def scrape(
                 next_page = assign_page()
                 if next_page is None:
                     return
-                futures[pool.submit(_fetch_page, next_page, page_size, worker_delay)] = next_page
+                futures[pool.submit(_fetch_page, next_page, page_size, worker_delay, tor)] = next_page
 
             for _ in range(workers):
                 submit_next()
@@ -212,8 +220,10 @@ def retry_failed(
     delay_seconds: float = 1.0,
     failed_path: str | Path | None = None,
     job_name: str | None = None,
+    tor: TorConfig | None = None,
 ) -> None:
     """Re-fetch specific pages from failed-pages.txt and append to CSV."""
+    tor = tor or TorConfig()
     output_csv = Path(output_csv)
     job = job_name or output_csv.stem
     pages_file = Path(pages_file or output_csv.with_suffix(".failed-pages.txt"))
@@ -236,7 +246,7 @@ def retry_failed(
         for i, page in enumerate(pages, start=1):
             print(f"[{i}/{len(pages)}] retrying page {page}...")
             try:
-                _, ngos, _ = _fetch_page(page, page_size, delay_seconds)
+                _, ngos, _ = _fetch_page(page, page_size, delay_seconds, tor)
                 for ngo in ngos:
                     writer.writerow(_clean_row(ngo))
                 handle.flush()

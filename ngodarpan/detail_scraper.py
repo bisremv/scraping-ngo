@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .client import NgoDarpanClient, is_rate_limited, parse_ngo_detail, rate_limit_wait_seconds
 from .state import load_checkpoint, load_failures, save_checkpoint, save_failures
+from .tor import TorConfig, rotate_tor_circuit, should_rotate_ip
 
 DETAIL_FIELDS = [
     "darpanId",
@@ -201,15 +202,20 @@ _thread_local = threading.local()
 class _DetailFetcher:
     """Reuse one API session per worker thread."""
 
-    def __init__(self, delay_seconds: float) -> None:
+    def __init__(self, delay_seconds: float, tor: TorConfig) -> None:
         self.delay_seconds = delay_seconds
-        self.client = NgoDarpanClient()
+        self.tor = tor
+        self.client = NgoDarpanClient(tor=tor)
 
     @classmethod
-    def for_thread(cls, delay_seconds: float) -> "_DetailFetcher":
+    def for_thread(cls, delay_seconds: float, tor: TorConfig) -> "_DetailFetcher":
         fetcher = getattr(_thread_local, "fetcher", None)
-        if fetcher is None or fetcher.delay_seconds != delay_seconds:
-            fetcher = cls(delay_seconds)
+        if (
+            fetcher is None
+            or fetcher.delay_seconds != delay_seconds
+            or fetcher.tor != tor
+        ):
+            fetcher = cls(delay_seconds, tor)
             _thread_local.fetcher = fetcher
         return fetcher
 
@@ -218,11 +224,21 @@ class _DetailFetcher:
             time.sleep(self.delay_seconds)
         if not self.client.sys_id:
             self.client.init_session()
-        return self.client.fetch_ngo_detail(darpan_id)
+        try:
+            return self.client.fetch_ngo_detail(darpan_id)
+        except Exception as exc:
+            if not should_rotate_ip(exc):
+                raise
+            if self.client._ensure_tor():
+                self.tor = self.client.tor
+            if rotate_tor_circuit(self.tor):
+                self.client = NgoDarpanClient(tor=self.tor)
+                return self.client.fetch_ngo_detail(darpan_id)
+            raise
 
 
-def _fetch_detail(darpan_id: str, delay_seconds: float) -> dict:
-    return _DetailFetcher.for_thread(delay_seconds).fetch(darpan_id)
+def _fetch_detail(darpan_id: str, delay_seconds: float, tor: TorConfig) -> dict:
+    return _DetailFetcher.for_thread(delay_seconds, tor).fetch(darpan_id)
 
 
 def _run_workers(
@@ -239,7 +255,9 @@ def _run_workers(
     initial_failed: int,
     delay_seconds: float,
     workers: int,
+    tor: TorConfig | None = None,
 ) -> None:
+    tor = tor or TorConfig()
     write_header = not output_csv.exists() or output_csv.stat().st_size == 0
     write_lock = threading.Lock()
     checkpoint_data = load_checkpoint(checkpoint_path, kind="details")
@@ -293,14 +311,17 @@ def _run_workers(
 
     def on_failure(darpan_id: str, exc: Exception) -> None:
         with write_lock:
-            if is_rate_limited(exc):
-                print(f"{progress_prefix()} RATE-LIMIT {darpan_id} (will retry on --retry-failed)")
+            if is_rate_limited(exc) or should_rotate_ip(exc):
+                hint = "will retry on --retry-failed"
+                if tor.enabled:
+                    hint = "Tor may rotate IP on retry"
+                print(f"{progress_prefix()} RATE-LIMIT {darpan_id} ({hint})")
             _log_failed_unlocked(failed_path, failed_ids_path, job, darpan_id, str(exc))
             state["failed"] = len(_load_failed_id_list(failed_ids_path))
             state["session_fail"] += 1
             state["session_done"] += 1
             persist_checkpoint()
-            if not is_rate_limited(exc):
+            if not is_rate_limited(exc) and not should_rotate_ip(exc):
                 print(f"{progress_prefix()} FAIL {darpan_id}: {exc}")
 
     with output_csv.open("a", newline="", encoding="utf-8") as handle:
@@ -311,7 +332,7 @@ def _run_workers(
         if workers <= 1:
             for row_index, darpan_id in pending:
                 try:
-                    detail = _fetch_detail(darpan_id, delay_seconds)
+                    detail = _fetch_detail(darpan_id, delay_seconds, tor)
                 except Exception as exc:
                     on_failure(darpan_id, exc)
                     continue
@@ -328,7 +349,7 @@ def _run_workers(
                         return
                     row_index, darpan_id = queue[state["assigned"]]
                     state["assigned"] += 1
-                    futures[pool.submit(_fetch_detail, darpan_id, worker_delay)] = (row_index, darpan_id)
+                    futures[pool.submit(_fetch_detail, darpan_id, worker_delay, tor)] = (row_index, darpan_id)
 
                 for _ in range(min(workers, len(queue))):
                     submit_next()
@@ -377,7 +398,9 @@ def scrape_details(
     failed_path: str | Path | None = None,
     failed_ids_path: str | Path | None = None,
     job_name: str | None = None,
+    tor: TorConfig | None = None,
 ) -> None:
+    tor = tor or TorConfig()
     source_csv = Path(source_csv)
     output_csv = Path(output_csv)
     job = job_name or output_csv.stem
@@ -418,6 +441,10 @@ def scrape_details(
     if retry_count:
         print(f"Retry queue : {retry_count} previously failed NGO(s)")
     print(f"Queued      : {len(pending)} NGO(s) this run")
+    if tor.enabled:
+        print(f"Tor proxy   : {tor.proxy_url} (control port {tor.control_port})")
+    else:
+        print("Tor         : disabled (--no-tor)")
     print()
 
     _run_workers(
@@ -433,6 +460,7 @@ def scrape_details(
         initial_failed=initial_failed,
         delay_seconds=delay_seconds,
         workers=workers,
+        tor=tor,
     )
 
 
@@ -446,8 +474,10 @@ def retry_failed_details(
     source_csv: str | None = None,
     delay_seconds: float = 0.5,
     workers: int = 5,
+    tor: TorConfig | None = None,
 ) -> None:
     """Re-fetch NGOs listed in failed-ids.txt and append successes to CSV."""
+    tor = tor or TorConfig()
     output_csv = Path(output_csv)
     job = job_name or output_csv.stem
     failed_ids_path = Path(failed_ids_path or output_csv.with_suffix(".failed-ids.txt"))
@@ -475,6 +505,8 @@ def retry_failed_details(
         return
 
     print(f"Retrying {len(pending)} failed NGO(s)...")
+    if tor.enabled:
+        print(f"Tor proxy   : {tor.proxy_url} (control port {tor.control_port})")
     print()
 
     _run_workers(
@@ -490,6 +522,7 @@ def retry_failed_details(
         initial_failed=initial_failed,
         delay_seconds=delay_seconds,
         workers=workers,
+        tor=tor,
     )
 
     still_failed = _load_failed_id_list(failed_ids_path)
